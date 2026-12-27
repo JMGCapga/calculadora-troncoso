@@ -652,6 +652,17 @@ function mostrarItems(containerId, resultadoId, items, nota) {
   res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// Cemento: se vende en bulto de 25 kg y a veces de 50 kg
+function itemCemento(kg, detalle) {
+  const de25 = Math.ceil(+(kg / 25).toFixed(4));
+  const de50 = Math.ceil(+(kg / 50).toFixed(4));
+  return {
+    nombre: 'Cemento (bultos de 25 kg)',
+    valor: de25 + (de25 === 1 ? ' bulto' : ' bultos'),
+    detalle: `O ${de50} de 50 kg · ${detalle}`
+  };
+}
+
 // Losa
 function calcLosa() {
   const largo = parseFloat(document.getElementById('losa-largo').value) || 0;
@@ -660,22 +671,22 @@ function calcLosa() {
   const resist = parseInt(document.getElementById('losa-resist').value);
   if (!largo || !ancho) { alert('Por favor ingresa largo y ancho.'); return; }
   const volumen = largo * ancho * (esp / 100);
-  // Proporciones por resistencia (sacos de 50kg, m3 arena, m3 grava)
+  // Proporciones por resistencia (por m3 de concreto: kg cemento, m3 arena, m3 grava 3/4", sueltos)
   const props = {
-    150: { cSacos: 5.0, arena: 0.9, grava: 1.1 },
-    200: { cSacos: 6.5, arena: 0.8, grava: 1.0 },
-    250: { cSacos: 8.0, arena: 0.75, grava: 0.95 }
+    150: { cementoKg: 325, arena: 0.55, grava: 0.65 },
+    200: { cementoKg: 375, arena: 0.55, grava: 0.65 },
+    250: { cementoKg: 425, arena: 0.50, grava: 0.65 }
   };
   const p = props[resist];
-  const cemento = Math.ceil(volumen * p.cSacos * 1.1);
+  const cementoKg = volumen * p.cementoKg * 1.1;
   const arena = (volumen * p.arena * 1.1).toFixed(2);
   const grava = (volumen * p.grava * 1.1).toFixed(2);
   const m2 = (largo * ancho).toFixed(1);
   mostrarItems('items-losa', 'res-losa', [
-    { nombre: 'Cemento (sacos 50 kg)', valor: cemento + ' sacos', detalle: `Para f'c ${resist} kg/cm²` },
+    itemCemento(cementoKg, `Para f'c ${resist} kg/cm²`),
     { nombre: 'Arena', valor: arena + ' m³', detalle: 'Arena de río o triturada' },
     { nombre: 'Grava 3/4"', valor: grava + ' m³', detalle: 'Grava para concreto' },
-  ], `✦ Área: ${m2} m² · Volumen concreto: ${volumen.toFixed(2)} m³ · Incluye 10% de desperdicio. Precios y disponibilidad: contáctanos por WhatsApp.`);
+  ], `✦ Área: ${m2} m² · Volumen concreto: ${volumen.toFixed(2)} m³ · Incluye 10% de desperdicio. Cantidades estimadas: en losas y elementos estructurales, confirma la mezcla con tu ingeniero o responsable de obra. Precios y disponibilidad: contáctanos por WhatsApp.`);
 }
 
 // Muro
@@ -692,11 +703,11 @@ function calcMuro() {
   const nombres = { tabique: 'Tabique rojo recocido', bloque: 'Block de concreto', tabicon: 'Tabicón' };
   const piezas = Math.ceil(areaMuro * piezasM2[tipo] * 1.05);
   const volMortero = areaMuro * morteroM2[tipo] * 1.1;
-  const cemento = Math.ceil(volMortero * 7.5); // sacos por m3 mortero 1:4
+  const cementoKg = volMortero * 7.5 * 50; // 7.5 sacos de 50 kg por m3 de mortero 1:4
   const arena = (volMortero * 0.9).toFixed(2);
   mostrarItems('items-muro', 'res-muro', [
     { nombre: nombres[tipo], valor: piezas + ' pzas', detalle: `Para ${areaMuro.toFixed(1)} m² de muro` },
-    { nombre: 'Cemento (sacos 50 kg)', valor: cemento + ' sacos', detalle: 'Mortero proporción 1:4' },
+    itemCemento(cementoKg, 'Mortero proporción 1:4'),
     { nombre: 'Arena fina', valor: arena + ' m³', detalle: 'Para junteo y asentado' },
   ], `✦ Área neta de muro: ${areaMuro.toFixed(1)} m² · Incluye 5% desperdicio en piezas y 10% en mortero. Consulta disponibilidad por WhatsApp.`);
 }
@@ -708,10 +719,10 @@ function calcAplanado() {
   if (!m2) { alert('Por favor ingresa los metros cuadrados.'); return; }
   const volumen = m2 * (esp / 100) * 1.15;
   // Proporción 1:4 cemento:arena
-  const cemento = Math.ceil(volumen * 6.5);
+  const cementoKg = volumen * 6.5 * 50; // 6.5 sacos de 50 kg por m3
   const arena = (volumen * 0.9).toFixed(2);
   mostrarItems('items-aplanado', 'res-aplanado', [
-    { nombre: 'Cemento (sacos 50 kg)', valor: cemento + ' sacos', detalle: `Espesor ${esp} cm · Mezcla 1:4` },
+    itemCemento(cementoKg, `Espesor ${esp} cm · Mezcla 1:4`),
     { nombre: 'Arena fina', valor: arena + ' m³', detalle: 'Arena para aplanado' },
   ], `✦ Superficie: ${m2} m² · Espesor: ${esp} cm · Incluye 15% de desperdicio. Para aplanado con yeso o mezcla lista, pregúntanos.`);
 }
@@ -789,7 +800,7 @@ function calcAcero() {
   items.push({ nombre: 'Peso total de acero', valor: toneladas + ' ton', detalle: kgTotal.toFixed(1) + ' kg en total' });
 
   mostrarItems('items-acero', 'res-acero', items,
-    '✦ ' + desc + ' · Pesos según norma NMX-C-407. Incluye 5% de desperdicio recomendado en obra. Los resultados son estimaciones de referencia; las cantidades reales pueden variar. Solicita tu cotización formal por WhatsApp.');
+    '✦ ' + desc + ' · Pesos según norma NMX-C-407. No incluye desperdicio: coteja las cantidades con tu albañil, ingeniero o arquitecto antes de comprar. Los resultados son estimaciones de referencia; las cantidades reales pueden variar. Solicita tu cotización formal por WhatsApp.');
 }
 
 // Mostrar/ocultar campo medida estribo
